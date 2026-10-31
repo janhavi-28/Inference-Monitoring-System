@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+.venv/
+keys/
+data/
+models/*.onnx
+models/*.sig
+*.db
+inference_log.json
+tampered_*.onnx
+
+run_log.txt
+.pytest_cache/

@@ -1,0 +1,7 @@
+flask>=3.0
+requests>=2.31
+cryptography>=42.0
+numpy>=1.26
+onnx>=1.16
+onnxruntime>=1.18
+pytest>=8.0

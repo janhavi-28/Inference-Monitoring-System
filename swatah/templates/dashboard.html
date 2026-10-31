@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="refresh" content="10">
+<title>Inference Usage Dashboard</title>
+<style>
+  :root { --bg:#fff; --fg:#1b1f23; --muted:#667085; --line:#e4e7ec; --head:#f4f6f8; --accent:#1f6feb; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#14171a; --fg:#e8eaed; --muted:#9aa4b2; --line:#2a2f35; --head:#1d2126; --accent:#58a6ff; }
+  }
+  body { font-family: system-ui, Arial, sans-serif; background:var(--bg); color:var(--fg); margin:0; padding:24px; }
+  main { max-width:860px; margin:0 auto; }
+  h1 { margin:0 0 4px; } h2 { margin:28px 0 8px; font-size:1.1rem; }
+  .sub { color:var(--muted); margin:0 0 20px; }
+  .cards { display:flex; gap:12px; flex-wrap:wrap; }
+  .card { flex:1 1 180px; border:1px solid var(--line); border-radius:8px; padding:12px 16px; }
+  .card b { display:block; font-size:1.5rem; color:var(--accent); }
+  .wrap { overflow-x:auto; }
+  table { border-collapse:collapse; width:100%; }
+  th, td { border:1px solid var(--line); padding:8px 12px; text-align:left; }
+  th { background:var(--head); } td.num { text-align:right; font-variant-numeric:tabular-nums; }
+  .empty { color:var(--muted); font-style:italic; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Inference Usage Dashboard</h1>
+  <p class="sub">Live data from the usage database. Billing rate: ${{ "%.2f"|format(price_per_1000) }} per 1,000 inferences. Refreshes every 10 s.</p>
+  <div class="cards">
+    <div class="card">Total inferences<b>{{ "{:,}".format(total_inferences) }}</b></div>
+    <div class="card">Devices reporting<b>{{ devices|length }}</b></div>
+    <div class="card">Estimated charges<b>${{ "%.2f"|format(total_charge) }}</b></div>
+  </div>
+
+  <h2>Usage by device</h2>
+  <div class="wrap"><table>
+    <thead><tr><th>Device ID</th><th>Inferences</th><th>Charge ($)</th><th>Last updated (UTC)</th></tr></thead>
+    <tbody>
+    {% for d in devices %}
+      <tr><td>{{ d.device_id }}</td><td class="num">{{ "{:,}".format(d.inferences) }}</td>
+          <td class="num">{{ "%.4f"|format(d.charge) }}</td><td>{{ d.last_updated[:19].replace("T"," ") }}</td></tr>
+    {% else %}
+      <tr><td colspan="4" class="empty">No device data yet</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+
+  <h2>Usage by month</h2>
+  <div class="wrap"><table>
+    <thead><tr><th>Month</th><th>Inferences</th><th>Charge ($)</th></tr></thead>
+    <tbody>
+    {% for m in monthly %}
+      <tr><td>{{ m.month }}</td><td class="num">{{ "{:,}".format(m.inferences) }}</td><td class="num">{{ "%.4f"|format(m.charge) }}</td></tr>
+    {% else %}
+      <tr><td colspan="3" class="empty">No monthly data yet</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</main>
+</body>
+</html>
