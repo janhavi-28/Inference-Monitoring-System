@@ -84,3 +84,37 @@ def test_license_validate(env):
     ok = c.post("/license/validate", headers=AUTH, json={"device_id": "device_01", "license_key": env["license"]})
     bad = c.post("/license/validate", headers=AUTH, json={"device_id": "device_02", "license_key": env["license"]})
     assert ok.status_code == 200 and bad.status_code == 403
+
+
+def test_offline_buffer_keeps_pending_and_survives_restart(tmp_path):
+    from swatah.logger import InferenceLogger
+    log = tmp_path / "log.json"
+    lg = InferenceLogger("device_01", "LIC-X", str(log))
+    lg.log_inference(5)
+    assert lg.send_to_cloud("http://127.0.0.1:1", "k", timeout=1) is False  # cloud unreachable
+    assert lg.pending == 5                                                   # nothing lost
+    assert InferenceLogger("device_01", "LIC-X", str(log)).pending == 5      # survives restart
+
+
+def test_demo_mode_seeds_data_and_demo_license_works(tmp_path):
+    app = create_app(str(tmp_path / "demo.db"), API_KEY, demo_mode=True)
+    c = app.test_client()
+    s = c.get("/api/summary").get_json()
+    assert len(s["devices"]) == 12 and s["total_inferences"] > 0
+    ok = c.post("/license/validate", headers=AUTH, json={"device_id": "device_01", "license_key": "LIC-DEMO-01"})
+    assert ok.status_code == 200
+    assert b"Demo deployment" in c.get("/dashboard").data
+
+
+def test_demo_seed_does_not_duplicate_on_restart(tmp_path):
+    db = str(tmp_path / "demo.db")
+    first = create_app(db, API_KEY, demo_mode=True).test_client().get("/api/summary").get_json()["total_inferences"]
+    again = create_app(db, API_KEY, demo_mode=True).test_client().get("/api/summary").get_json()["total_inferences"]
+    assert first == again
+
+
+def test_production_refuses_default_api_key(tmp_path, monkeypatch):
+    monkeypatch.setenv("SWATAH_ENV", "production")
+    monkeypatch.delenv("SWATAH_API_KEY", raising=False)
+    with pytest.raises(RuntimeError):
+        create_app(str(tmp_path / "p.db"))

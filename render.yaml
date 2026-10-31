@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: edge-model-monetization
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: SWATAH_ENV
+        value: production
+      - key: SWATAH_DEMO_MODE
+        value: "1"
+      - key: SWATAH_DB
+        value: /app/data/usage.db
+      - key: SWATAH_API_KEY
+        generateValue: true

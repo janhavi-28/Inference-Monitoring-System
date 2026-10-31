@@ -1,0 +1,14 @@
+.git
+.venv
+__pycache__
+*.pyc
+.pytest_cache
+data
+keys
+models
+results
+tests
+scripts
+docs
+run_log.txt
+inference_log.json

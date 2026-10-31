@@ -22,11 +22,13 @@
   th, td { border:1px solid var(--line); padding:8px 12px; text-align:left; }
   th { background:var(--head); } td.num { text-align:right; font-variant-numeric:tabular-nums; }
   .empty { color:var(--muted); font-style:italic; }
+  .demo { border:1px solid var(--accent); border-radius:8px; padding:10px 14px; margin:0 0 18px; color:var(--muted); }
 </style>
 </head>
 <body>
 <main>
   <h1>Inference Usage Dashboard</h1>
+  {% if demo_mode %}<div class="demo"><b>Demo deployment.</b> Sample usage data is generated on startup and resets whenever the free instance restarts. Reports sent by the edge runner are added on top of it.</div>{% endif %}
   <p class="sub">Live data from the usage database. Billing rate: ${{ "%.2f"|format(price_per_1000) }} per 1,000 inferences. Refreshes every 10 s.</p>
   <div class="cards">
     <div class="card">Total inferences<b>{{ "{:,}".format(total_inferences) }}</b></div>

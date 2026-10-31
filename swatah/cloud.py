@@ -8,6 +8,7 @@ Endpoints
   GET  /health
 """
 import hmac
+import os
 import secrets
 import sqlite3
 from datetime import datetime, timezone
@@ -51,14 +52,14 @@ def init_db(db_path=None):
     conn.close()
 
 
-def register_license(db_path, device_id):
+def register_license(db_path, device_id, key=None):
     """Create (or fetch) the license for a device. Returns the license key."""
     conn = _connect(db_path)
     row = conn.execute("SELECT license_key FROM licenses WHERE device_id=?", (device_id,)).fetchone()
     if row:
         key = row["license_key"]
     else:
-        key = "LIC-" + secrets.token_hex(8).upper()
+        key = key or "LIC-" + secrets.token_hex(8).upper()
         conn.execute("INSERT INTO licenses VALUES (?,?,1,?)",
                      (key, device_id, datetime.now(timezone.utc).isoformat()))
         conn.commit()
@@ -66,11 +67,21 @@ def register_license(db_path, device_id):
     return key
 
 
-def create_app(db_path=None, api_key=None):
+def create_app(db_path=None, api_key=None, demo_mode=None):
+    resolved_key = api_key or config.API_KEY
+    if os.getenv("SWATAH_ENV") == "production" and resolved_key in ("", "dev-secret-key"):
+        raise RuntimeError("Refusing to start in production with the default API key. Set SWATAH_API_KEY.")
+    if demo_mode is None:
+        demo_mode = os.getenv("SWATAH_DEMO_MODE", "0") == "1"
+
     app = Flask(__name__)
     app.config["DB_PATH"] = db_path or config.DB_PATH
-    app.config["API_KEY"] = api_key or config.API_KEY
+    app.config["API_KEY"] = resolved_key
+    app.config["DEMO_MODE"] = demo_mode
     init_db(app.config["DB_PATH"])
+    if demo_mode:
+        from .demo import seed_demo_data  # imported here to avoid a circular import
+        seed_demo_data(app.config["DB_PATH"])
 
     def db():
         if "db" not in g:
@@ -145,7 +156,7 @@ def create_app(db_path=None, api_key=None):
 
     @app.get("/dashboard")
     def dashboard():
-        return render_template("dashboard.html", **summary())
+        return render_template("dashboard.html", demo_mode=app.config["DEMO_MODE"], **summary())
 
     return app
 
